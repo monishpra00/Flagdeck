@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flagdeck Demo Application</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --subtext: #64748b;
+      --border: #e2e8f0;
+      --primary: #3b82f6;
+      --badge-on: #10b981;
+      --badge-off: #94a3b8;
+      --banner-bg: #4f46e5;
+      --banner-text: #ffffff;
+    }
+
+    body.dark {
+      --bg: #090d16;
+      --card-bg: #131b2e;
+      --text: #f8fafc;
+      --subtext: #94a3b8;
+      --border: #1e293b;
+      --banner-bg: #3730a3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    header {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+    }
+    .logo { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+    .env-badge {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--primary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    #banner {
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      padding: 0.85rem 1rem;
+      text-align: center;
+      font-weight: 600;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+    }
+    #banner.hidden { display: none; }
+
+    main {
+      flex: 1;
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      width: 100%;
+    }
+
+    .status-bar {
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.875rem;
+      color: var(--subtext);
+    }
+
+    .pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--badge-on);
+      border-radius: 50%;
+      margin-right: 6px;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      color: white;
+    }
+    .pill.on { background: var(--badge-on); }
+    .pill.off { background: var(--badge-off); }
+
+    .card-desc { font-size: 0.875rem; color: var(--subtext); line-height: 1.4; }
+
+    .checkout-area {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      border-radius: 12px;
+      text-align: center;
+    }
+    .checkout-btn {
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.15s ease;
+    }
+    .checkout-btn:hover { transform: translateY(-1px); }
+    .checkout-btn.legacy {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .checkout-btn.beta {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: white;
+      box-shadow: 0 4px 12px rgba(147, 51, 234, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="banner" class="hidden">
+    <span id="banner-text">Loading remote announcement...</span>
+  </div>
+
+  <header>
+    <div class="logo">🚩 Flagdeck Demo App</div>
+    <div>
+      Environment: <span class="env-badge" id="env-badge">dev</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="status-bar">
+      <div><span class="pulse"></span> Live Sync (polling every 2s)</div>
+      <div id="sync-status">Connected to Flagsmith</div>
+    </div>
+
+    <div class="grid">
+      <!-- Dark Mode Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Dark Mode</span>
+          <span class="pill off" id="dark-mode-pill">OFF</span>
+        </div>
+        <p class="card-desc">Toggles the theme dynamically without refreshing the page.</p>
+      </div>
+
+      <!-- New Banner Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Promotional Banner</span>
+          <span class="pill off" id="new-banner-pill">OFF</span>
+        </div>
+        <p class="card-desc">Controls visibility of the top hero notification banner.</p>
+      </div>
+
+      <!-- Remote Config Banner Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Banner Remote Config</span>
+          <span class="pill on">ACTIVE</span>
+        </div>
+        <p class="card-desc" id="remote-config-preview">Value: ...</p>
+      </div>
+    </div>
+
+    <!-- Beta Checkout Interactive Area -->
+    <div class="checkout-area">
+      <h3 style="margin-bottom: 0.5rem;" id="checkout-title">Standard Checkout</h3>
+      <p style="color: var(--subtext); margin-bottom: 1.25rem;" id="checkout-desc">
+        Standard 3-step checkout flow. Toggle <code>beta_checkout</code> in Flagsmith or Terminal Dashboard to activate the 1-click flow.
+      </p>
+      <button class="checkout-btn legacy" id="checkout-btn">Proceed to Step 1</button>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const env = urlParams.get('env') || "{{ default_env }}";
+    document.getElementById('env-badge').innerText = env.toUpperCase();
+
+    async function updateFlags() {
+      try {
+        const res = await fetch(`/api/flags?env=${encodeURIComponent(env)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const f = data.flags || {};
+
+        // 1. Dark Mode
+        if (f.dark_mode) {
+          document.body.classList.add('dark');
+          setPill('dark-mode-pill', true);
+        } else {
+          document.body.classList.remove('dark');
+          setPill('dark-mode-pill', false);
+        }
+
+        // 2. Banner Text (Remote Config)
+        const bannerEl = document.getElementById('banner');
+        const bannerTextEl = document.getElementById('banner-text');
+        if (f.banner_text) {
+          bannerTextEl.innerText = f.banner_text;
+          document.getElementById('remote-config-preview').innerText = `Value: "${f.banner_text}"`;
+        }
+
+        // 3. New Banner Toggle
+        if (f.new_banner) {
+          bannerEl.classList.remove('hidden');
+          setPill('new-banner-pill', true);
+        } else {
+          bannerEl.classList.add('hidden');
+          setPill('new-banner-pill', false);
+        }
+
+        // 4. Beta Checkout
+        const checkoutTitle = document.getElementById('checkout-title');
+        const checkoutDesc = document.getElementById('checkout-desc');
+        const checkoutBtn = document.getElementById('checkout-btn');
+
+        if (f.beta_checkout) {
+          checkoutTitle.innerHTML = '⚡ 1-Click Beta Checkout';
+          checkoutDesc.innerHTML = 'Redesigned instant checkout experience active via feature flag!';
+          checkoutBtn.className = 'checkout-btn beta';
+          checkoutBtn.innerText = '⚡ Instant 1-Click Buy';
+        } else {
+          checkoutTitle.innerHTML = 'Standard Checkout';
+          checkoutDesc.innerHTML = 'Standard multi-step checkout flow. Toggle <code>beta_checkout</code> to activate.';
+          checkoutBtn.className = 'checkout-btn legacy';
+          checkoutBtn.innerText = 'Proceed to Step 1';
+        }
+
+        document.getElementById('sync-status').innerText = `Connected (${new Date().toLocaleTimeString()})`;
+      } catch (err) {
+        document.getElementById('sync-status').innerText = `Sync warning: ${err.message}`;
+      }
+    }
+
+    function setPill(id, isOn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `pill ${isOn ? 'on' : 'off'}`;
+      el.innerText = isOn ? 'ON' : 'OFF';
+    }
+
+    // Initial fetch and 2-second polling
+    updateFlags();
+    setInterval(updateFlags, 2000);
+  </script>
+</body>
+</html>
