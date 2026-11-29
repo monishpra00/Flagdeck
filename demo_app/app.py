@@ -120,19 +120,17 @@ def get_featurestates(env_key):
     ]
     return jsonify({"results": results})
 
-@app.route("/api/v1/environments/<env_key>/featurestates/<int:state_id>/", methods=["PATCH"])
-def patch_featurestate(env_key, state_id):
+@app.route("/api/local_toggle", methods=["POST"])
+def local_toggle():
     from flask import request as req
     data = req.get_json() or {}
-    env_name = "dev"
-    if "staging" in env_key: env_name = "staging"
-    elif "prod" in env_key: env_name = "prod"
-    id_map = {1: "dark_mode", 2: "new_banner", 3: "beta_checkout"}
-    if state_id in id_map:
-        key = id_map[state_id]
-        if "enabled" in data:
-            LOCAL_FLAGS[env_name][key] = data["enabled"]
+    env = data.get("env", "dev")
+    name = data.get("name")
+    enabled = data.get("enabled", False)
+    if env in LOCAL_FLAGS and name in LOCAL_FLAGS[env]:
+        LOCAL_FLAGS[env][name] = enabled
     return jsonify({"success": True})
+
 
 
 if __name__ == "__main__":
