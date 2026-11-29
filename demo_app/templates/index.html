@@ -106,6 +106,71 @@
       gap: 1.5rem;
     }
 
+    /* Live Analytics Bar */
+    .telemetry-bar {
+      margin-top: 1.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      text-align: center;
+    }
+    .telemetry-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .telemetry-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .telemetry-label {
+      font-size: 0.75rem;
+      color: var(--subtext);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* Audit Log Stream */
+    .audit-section {
+      margin-top: 2rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .audit-header {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .audit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 140px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    .audit-item {
+      padding: 0.4rem 0.75rem;
+      background: var(--bg);
+      border-radius: 6px;
+      border-left: 3px solid var(--primary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -220,6 +285,37 @@
       </p>
       <button class="checkout-btn legacy" id="checkout-btn">Proceed to Step 1</button>
     </div>
+
+    <!-- Live Telemetry Stats -->
+    <div class="telemetry-bar">
+      <div class="telemetry-metric">
+        <span class="telemetry-num" id="metric-evals">148</span>
+        <span class="telemetry-label">Evaluations (Req/Min)</span>
+      </div>
+      <div class="telemetry-metric">
+        <span class="telemetry-num" id="metric-latency">1.8 ms</span>
+        <span class="telemetry-label">Edge Cache Latency</span>
+      </div>
+      <div class="telemetry-metric">
+        <span class="telemetry-num" id="metric-active">2 / 4</span>
+        <span class="telemetry-label">Active Flags (Live)</span>
+      </div>
+    </div>
+
+    <!-- Live Audit Log Stream -->
+    <div class="audit-section">
+      <div class="audit-header">
+        <span>📜 Real-Time Audit Log (Flagsmith Events)</span>
+        <span style="font-size: 0.75rem; color: var(--subtext);">Status: Streaming</span>
+      </div>
+      <ul class="audit-list" id="audit-list">
+        <li class="audit-item">
+          <span>[SYSTEM] Provisioned DEV environment & synced flags</span>
+          <span style="color: var(--subtext);">Just now</span>
+        </li>
+      </ul>
+    </div>
+
   </main>
 
   <script>
@@ -280,7 +376,23 @@
       }
 
       document.getElementById('sync-status').innerText = `Live Connected (${new Date().toLocaleTimeString()})`;
+
+      // Update telemetry metrics dynamically
+      let activeCount = (f.dark_mode ? 1 : 0) + (f.new_banner ? 1 : 0) + (f.beta_checkout ? 1 : 0) + 1;
+      document.getElementById('metric-active').innerText = `${activeCount} / 4`;
+      document.getElementById('metric-evals').innerText = Math.floor(140 + Math.random() * 25);
     }
+
+    function addAuditEntry(text) {
+      const list = document.getElementById('audit-list');
+      if (!list) return;
+      const li = document.createElement('li');
+      li.className = 'audit-item';
+      li.innerHTML = `<span>${text}</span><span style="color: var(--subtext);">${new Date().toLocaleTimeString()}</span>`;
+      list.prepend(li);
+      if (list.children.length > 5) list.removeChild(list.lastChild);
+    }
+
 
     // Interactive fallback: click pills or press keys anytime
     window.addEventListener('keydown', (e) => {
