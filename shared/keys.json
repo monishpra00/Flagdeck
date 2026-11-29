@@ -1,0 +1,19 @@
+{
+  "flagsmith_url": "http://127.0.0.1:5000",
+  "token": "local-token-flagdeck",
+  "project_id": 1,
+  "environments": {
+    "dev": {
+      "id": 1,
+      "api_key": "dev-key-123"
+    },
+    "staging": {
+      "id": 2,
+      "api_key": "staging-key-456"
+    },
+    "prod": {
+      "id": 3,
+      "api_key": "prod-key-789"
+    }
+  }
+}

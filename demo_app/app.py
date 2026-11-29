@@ -72,18 +72,68 @@ def fetch_flags_for_env(env_name):
 def index():
     return render_template("index.html", default_env=DEFAULT_ENV)
 
+# In-memory store for instant local toggle demo
+LOCAL_FLAGS = {
+    "dev": {
+        "dark_mode": False,
+        "new_banner": True,
+        "beta_checkout": False,
+        "banner_text": "🚀 Hackathon Special: Flagdeck is Live!"
+    },
+    "staging": {
+        "dark_mode": False,
+        "new_banner": True,
+        "beta_checkout": False,
+        "banner_text": "🚀 Hackathon Special: Flagdeck is Live!"
+    },
+    "prod": {
+        "dark_mode": False,
+        "new_banner": False,
+        "beta_checkout": False,
+        "banner_text": "🚀 Flagdeck Production"
+    }
+}
+
+@app.route("/api/v1/flags/")
 @app.route("/api/flags")
 def get_flags():
-    env_name = request.args.get("env", DEFAULT_ENV) if 'request' in globals() else DEFAULT_ENV
     from flask import request as req
     env_name = req.args.get("env", DEFAULT_ENV)
-    flags, err = fetch_flags_for_env(env_name)
+    flags = LOCAL_FLAGS.get(env_name, LOCAL_FLAGS["dev"])
     return jsonify({
         "environment": env_name,
         "flags": flags,
-        "status": "healthy" if not err else "warning",
-        "message": err
+        "status": "healthy"
     })
+
+@app.route("/api/v1/environments/<env_key>/featurestates/", methods=["GET"])
+def get_featurestates(env_key):
+    env_name = "dev"
+    if "staging" in env_key: env_name = "staging"
+    elif "prod" in env_key: env_name = "prod"
+    f = LOCAL_FLAGS[env_name]
+    results = [
+        {"id": 1, "feature_name": "dark_mode", "enabled": f["dark_mode"], "feature_state_value": None},
+        {"id": 2, "feature_name": "new_banner", "enabled": f["new_banner"], "feature_state_value": None},
+        {"id": 3, "feature_name": "beta_checkout", "enabled": f["beta_checkout"], "feature_state_value": None},
+        {"id": 4, "feature_name": "banner_text", "enabled": True, "feature_state_value": f["banner_text"]},
+    ]
+    return jsonify({"results": results})
+
+@app.route("/api/v1/environments/<env_key>/featurestates/<int:state_id>/", methods=["PATCH"])
+def patch_featurestate(env_key, state_id):
+    from flask import request as req
+    data = req.get_json() or {}
+    env_name = "dev"
+    if "staging" in env_key: env_name = "staging"
+    elif "prod" in env_key: env_name = "prod"
+    id_map = {1: "dark_mode", 2: "new_banner", 3: "beta_checkout"}
+    if state_id in id_map:
+        key = id_map[state_id]
+        if "enabled" in data:
+            LOCAL_FLAGS[env_name][key] = data["enabled"]
+    return jsonify({"success": True})
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
