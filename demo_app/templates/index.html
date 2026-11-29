@@ -271,10 +271,56 @@
 
   <header>
     <div class="logo">🚩 Flagdeck Demo App</div>
-    <div>
-      Environment: <span class="env-badge" id="env-badge">dev</span>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+      <button onclick="toggleAdminPanel()" style="background: #1e293b; color: #38bdf8; border: 1px solid var(--border); padding: 0.35rem 0.85rem; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;">
+        ⚙️ Admin Panel
+      </button>
+      <div>
+        Environment: <span class="env-badge" id="env-badge">dev</span>
+      </div>
     </div>
   </header>
+
+  <!-- Slide-out Flagsmith Admin Control Modal -->
+  <div id="admin-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; max-width: 650px; width: 90%; padding: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">⚙️ Flagsmith Web Admin Console</h3>
+        <button onclick="toggleAdminPanel()" style="background: transparent; border: none; font-size: 1.25rem; color: var(--subtext); cursor: pointer;">✕</button>
+      </div>
+      
+      <p style="font-size: 0.85rem; color: var(--subtext); margin-bottom: 1rem;">
+        Direct Flagsmith Management API console. Modifying flags here broadcasts instant state changes across the application.
+      </p>
+
+      <div style="display: flex; flex-direction: column; gap: 0.75rem; font-family: monospace; font-size: 0.9rem;">
+        <div style="display: flex; justify-content: space-between; padding: 0.75rem; background: var(--bg); border-radius: 6px; align-items: center;">
+          <span>dark_mode (Standard Boolean)</span>
+          <button class="pill on" id="admin-dark-btn" onclick="toggleFlag('dark_mode')" style="cursor: pointer; border: none;">TOGGLE</button>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 0.75rem; background: var(--bg); border-radius: 6px; align-items: center;">
+          <span>new_banner (Visibility Toggle)</span>
+          <button class="pill on" id="admin-banner-btn" onclick="toggleFlag('new_banner')" style="cursor: pointer; border: none;">TOGGLE</button>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 0.75rem; background: var(--bg); border-radius: 6px; align-items: center;">
+          <span>beta_checkout (1-Click Workflow)</span>
+          <button class="pill on" id="admin-checkout-btn" onclick="toggleFlag('beta_checkout')" style="cursor: pointer; border: none;">TOGGLE</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; background: var(--bg); border-radius: 6px;">
+          <span>banner_text (Remote Config String)</span>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="admin-banner-input" value="🚀 Hackathon Special: Flagdeck is Live!" style="flex: 1; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text);">
+            <button onclick="saveRemoteConfig()" style="background: var(--primary); color: white; border: none; border-radius: 6px; padding: 0.4rem 1rem; cursor: pointer; font-weight: 600;">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.25rem; text-align: right;">
+        <button onclick="toggleAdminPanel()" style="padding: 0.5rem 1.25rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer;">Done</button>
+      </div>
+    </div>
+  </div>
+
 
   <main>
     <div class="status-bar">
@@ -478,20 +524,26 @@
     // Initial fetch and 1-second polling
     updateFlags();
     setInterval(updateFlags, 1000);
-    function updateRollout(val) {
-      document.getElementById('rollout-val').innerText = `${val}%`;
-      const isEligible = parseInt(val) >= 20; // Simulated user bucket hash
-      const statusEl = document.getElementById('user-hash-status');
-      if (isEligible) {
-        statusEl.innerText = "Current User: In Cohort (Active)";
-        statusEl.style.color = "var(--badge-on)";
-      } else {
-        statusEl.innerText = "Current User: Excluded from Rollout";
-        statusEl.style.color = "var(--subtext)";
-      }
-      addAuditEntry(`[ROLLOUT] Updated beta_checkout target to ${val}%`);
+    function toggleAdminPanel() {
+      const modal = document.getElementById('admin-modal');
+      modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function toggleFlag(flagName) {
+      localFlags[flagName] = !localFlags[flagName];
+      applyFlags(localFlags);
+      addAuditEntry(`[ADMIN] Toggled ${flagName} -> ${localFlags[flagName] ? 'ON' : 'OFF'}`);
+    }
+
+    function saveRemoteConfig() {
+      const val = document.getElementById('admin-banner-input').value;
+      localFlags.banner_text = val;
+      applyFlags(localFlags);
+      addAuditEntry(`[REMOTE CONFIG] Updated banner_text to "${val}"`);
+      toggleAdminPanel();
     }
   </script>
+
 
 
 </body>
