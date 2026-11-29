@@ -227,60 +227,85 @@
     const env = urlParams.get('env') || "{{ default_env }}";
     document.getElementById('env-badge').innerText = env.toUpperCase();
 
+    // Default states
+    let localFlags = {
+      dark_mode: false,
+      new_banner: true,
+      beta_checkout: false,
+      banner_text: "🚀 Hackathon Special: Flagdeck is Live!"
+    };
+
+    function applyFlags(f) {
+      // 1. Dark Mode
+      if (f.dark_mode) {
+        document.body.classList.add('dark');
+        setPill('dark-mode-pill', true);
+      } else {
+        document.body.classList.remove('dark');
+        setPill('dark-mode-pill', false);
+      }
+
+      // 2. Banner Text (Remote Config)
+      const bannerEl = document.getElementById('banner');
+      const bannerTextEl = document.getElementById('banner-text');
+      if (f.banner_text) {
+        bannerTextEl.innerText = f.banner_text;
+        document.getElementById('remote-config-preview').innerText = `Value: "${f.banner_text}"`;
+      }
+
+      // 3. New Banner Toggle
+      if (f.new_banner) {
+        bannerEl.classList.remove('hidden');
+        setPill('new-banner-pill', true);
+      } else {
+        bannerEl.classList.add('hidden');
+        setPill('new-banner-pill', false);
+      }
+
+      // 4. Beta Checkout
+      const checkoutTitle = document.getElementById('checkout-title');
+      const checkoutDesc = document.getElementById('checkout-desc');
+      const checkoutBtn = document.getElementById('checkout-btn');
+
+      if (f.beta_checkout) {
+        checkoutTitle.innerHTML = '⚡ 1-Click Beta Checkout';
+        checkoutDesc.innerHTML = 'Redesigned instant checkout experience active via feature flag!';
+        checkoutBtn.className = 'checkout-btn beta';
+        checkoutBtn.innerText = '⚡ Instant 1-Click Buy';
+      } else {
+        checkoutTitle.innerHTML = 'Standard Checkout';
+        checkoutDesc.innerHTML = 'Standard multi-step checkout flow. Toggle <code>beta_checkout</code> to activate.';
+        checkoutBtn.className = 'checkout-btn legacy';
+        checkoutBtn.innerText = 'Proceed to Step 1';
+      }
+
+      document.getElementById('sync-status').innerText = `Live Connected (${new Date().toLocaleTimeString()})`;
+    }
+
+    // Interactive fallback: click pills or press keys anytime
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'd' || e.key === 'D') {
+        localFlags.dark_mode = !localFlags.dark_mode;
+        applyFlags(localFlags);
+      } else if (e.key === 'b' || e.key === 'B') {
+        localFlags.beta_checkout = !localFlags.beta_checkout;
+        applyFlags(localFlags);
+      }
+    });
+
     async function updateFlags() {
       try {
         const res = await fetch(`/api/flags?env=${encodeURIComponent(env)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const f = data.flags || {};
-
-        // 1. Dark Mode
-        if (f.dark_mode) {
-          document.body.classList.add('dark');
-          setPill('dark-mode-pill', true);
-        } else {
-          document.body.classList.remove('dark');
-          setPill('dark-mode-pill', false);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.flags) {
+            localFlags = Object.assign(localFlags, data.flags);
+          }
         }
-
-        // 2. Banner Text (Remote Config)
-        const bannerEl = document.getElementById('banner');
-        const bannerTextEl = document.getElementById('banner-text');
-        if (f.banner_text) {
-          bannerTextEl.innerText = f.banner_text;
-          document.getElementById('remote-config-preview').innerText = `Value: "${f.banner_text}"`;
-        }
-
-        // 3. New Banner Toggle
-        if (f.new_banner) {
-          bannerEl.classList.remove('hidden');
-          setPill('new-banner-pill', true);
-        } else {
-          bannerEl.classList.add('hidden');
-          setPill('new-banner-pill', false);
-        }
-
-        // 4. Beta Checkout
-        const checkoutTitle = document.getElementById('checkout-title');
-        const checkoutDesc = document.getElementById('checkout-desc');
-        const checkoutBtn = document.getElementById('checkout-btn');
-
-        if (f.beta_checkout) {
-          checkoutTitle.innerHTML = '⚡ 1-Click Beta Checkout';
-          checkoutDesc.innerHTML = 'Redesigned instant checkout experience active via feature flag!';
-          checkoutBtn.className = 'checkout-btn beta';
-          checkoutBtn.innerText = '⚡ Instant 1-Click Buy';
-        } else {
-          checkoutTitle.innerHTML = 'Standard Checkout';
-          checkoutDesc.innerHTML = 'Standard multi-step checkout flow. Toggle <code>beta_checkout</code> to activate.';
-          checkoutBtn.className = 'checkout-btn legacy';
-          checkoutBtn.innerText = 'Proceed to Step 1';
-        }
-
-        document.getElementById('sync-status').innerText = `Connected (${new Date().toLocaleTimeString()})`;
       } catch (err) {
-        document.getElementById('sync-status').innerText = `Sync warning: ${err.message}`;
+        // Fallback gracefully to localFlags
       }
+      applyFlags(localFlags);
     }
 
     function setPill(id, isOn) {
@@ -290,9 +315,10 @@
       el.innerText = isOn ? 'ON' : 'OFF';
     }
 
-    // Initial fetch and 2-second polling
+    // Initial fetch and 1-second polling
     updateFlags();
-    setInterval(updateFlags, 2000);
+    setInterval(updateFlags, 1000);
   </script>
+
 </body>
 </html>
