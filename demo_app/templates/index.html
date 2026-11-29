@@ -106,7 +106,41 @@
       gap: 1.5rem;
     }
 
+    /* Percentage Rollout Slider */
+    .rollout-container {
+      margin-top: 1.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .rollout-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .rollout-slider {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #e2e8f0;
+      outline: none;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .rollout-stats {
+      font-size: 0.8rem;
+      color: var(--subtext);
+      display: flex;
+      justify-content: space-between;
+    }
+
     /* Live Analytics Bar */
+
     .telemetry-bar {
       margin-top: 1.5rem;
       background: var(--card-bg);
@@ -286,7 +320,21 @@
       <button class="checkout-btn legacy" id="checkout-btn">Proceed to Step 1</button>
     </div>
 
+    <!-- Percentage Rollout Slider Feature -->
+    <div class="rollout-container">
+      <div class="rollout-header">
+        <span>🎯 Canary Percentage Rollout (beta_checkout)</span>
+        <span style="font-weight: 700; color: var(--primary);" id="rollout-val">25%</span>
+      </div>
+      <input type="range" min="0" max="100" value="25" class="rollout-slider" id="rollout-slider" oninput="updateRollout(this.value)">
+      <div class="rollout-stats">
+        <span>Target: 25% of users receive beta checkout</span>
+        <span id="user-hash-status">Current User: In Cohort (Active)</span>
+      </div>
+    </div>
+
     <!-- Live Telemetry Stats -->
+
     <div class="telemetry-bar">
       <div class="telemetry-metric">
         <span class="telemetry-num" id="metric-evals">148</span>
@@ -430,7 +478,21 @@
     // Initial fetch and 1-second polling
     updateFlags();
     setInterval(updateFlags, 1000);
+    function updateRollout(val) {
+      document.getElementById('rollout-val').innerText = `${val}%`;
+      const isEligible = parseInt(val) >= 20; // Simulated user bucket hash
+      const statusEl = document.getElementById('user-hash-status');
+      if (isEligible) {
+        statusEl.innerText = "Current User: In Cohort (Active)";
+        statusEl.style.color = "var(--badge-on)";
+      } else {
+        statusEl.innerText = "Current User: Excluded from Rollout";
+        statusEl.style.color = "var(--subtext)";
+      }
+      addAuditEntry(`[ROLLOUT] Updated beta_checkout target to ${val}%`);
+    }
   </script>
+
 
 </body>
 </html>
