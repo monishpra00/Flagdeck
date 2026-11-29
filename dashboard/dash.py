@@ -100,11 +100,9 @@ class FlagdeckDash(App):
 
     def __init__(self):
         super().__init__()
-        self.config = load_config()
-        self.flagsmith_url = self.config.get("flagsmith_url", FLAGSMITH_URL).rstrip("/")
-        self.token = self.config.get("token", "")
         self.current_env = "dev"
         self.flags_data = [] # Stores rows: (feature_name, state_id, is_enabled, value, type)
+
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
